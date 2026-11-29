@@ -1,0 +1,15 @@
+name: temp-workflow-dispatch
+permissions:
+  contents: read
+on:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  integrate:
+    uses: umts/shared-workflows/.github/workflows/integrate-vite.yml@main
+  deploy:
+    needs: integrate
+    permissions:
+      pages: write
+      id-token: write
+    uses: umts/shared-workflows/.github/workflows/pages-vite.yml@werebus/split-pages-jobs

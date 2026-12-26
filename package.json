@@ -15,9 +15,10 @@
   },
   "dependencies": {
     "@fontsource/open-sans": "*",
+    "@tanstack/react-query": "^5.108.8",
     "@vitejs/plugin-react": "*",
     "dompurify": "*",
-    "gtfs-react-hooks": "*",
+    "gtfs-react-hooks": "git+https://github.com/umts/gtfs-react-hooks.git#emm/tanstack-query",
     "react": "*",
     "react-dom": "*",
     "vite": "*"

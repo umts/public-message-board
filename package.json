@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@fontsource/open-sans": "*",
-    "@tanstack/react-query": "^5.108.8",
+    "@tanstack/react-query": "*",
     "@vitejs/plugin-react": "*",
     "dompurify": "*",
     "gtfs-react-hooks": "git+https://github.com/umts/gtfs-react-hooks.git#emm/tanstack-query",

@@ -4,21 +4,18 @@ import "vitest-browser-react";
 import App from "../src/App.jsx";
 
 const gtfsMocks = vi.hoisted(() => ({
-  useGtfsScheduleRoutes: vi.fn(),
-  useGtfsRealtimeAlerts: vi.fn(),
+  useGtfsScheduleCsv: vi.fn(),
+  useGtfsRealtime: vi.fn(),
 }));
 
-vi.mock("../src/hooks/useGtfsScheduleRoutes.js", () => ({
-  default: gtfsMocks.useGtfsScheduleRoutes,
-}));
-
-vi.mock("../src/hooks/useGtfsRealtimeAlerts.js", () => ({
-  default: gtfsMocks.useGtfsRealtimeAlerts,
+vi.mock("gtfs-react-hooks", () => ({
+  useGtfsScheduleCsv: gtfsMocks.useGtfsScheduleCsv,
+  useGtfsRealtime: gtfsMocks.useGtfsRealtime,
 }));
 
 function mockGtfs({ schedule, alerts }) {
-  gtfsMocks.useGtfsScheduleRoutes.mockReturnValue(schedule);
-  gtfsMocks.useGtfsRealtimeAlerts.mockReturnValue(alerts);
+  gtfsMocks.useGtfsScheduleCsv.mockReturnValue({ data: schedule });
+  gtfsMocks.useGtfsRealtime.mockReturnValue({ data: alerts });
 }
 
 function clearSearchParams() {
@@ -37,9 +34,12 @@ function setSearchParams(options) {
 
 describe("App", () => {
   beforeEach(() => {
+    vi.resetAllMocks();
+    gtfsMocks.useGtfsScheduleCsv.mockReturnValue({ data: undefined });
+    gtfsMocks.useGtfsRealtime.mockReturnValue({ data: undefined });
     setSearchParams({
-      gtfsScheduleUrl: "schedule",
-      gtfsRealtimeTripUpdatesUrl: "trip-updates",
+      gtfsScheduleCsvUrl: "https://example.com/routes.csv",
+      gtfsRealtimeAlertsUrl: "https://example.com/alerts",
     });
   });
 
@@ -50,6 +50,37 @@ describe("App", () => {
   it("renders nothing when no route has been configured", async () => {
     await page.render(<App />);
     expect(true).toBeTruthy();
+  });
+
+  it("uses the configured feeds with the expected refresh intervals", async () => {
+    mockGtfs({ schedule: [], alerts: { entity: [] } });
+
+    await page.render(<App />);
+
+    expect(gtfsMocks.useGtfsScheduleCsv).toHaveBeenCalledWith(
+      new URL("https://example.com/routes.csv"),
+      24 * 60 * 60 * 1000,
+    );
+    expect(gtfsMocks.useGtfsRealtime).toHaveBeenCalledWith(
+      new URL("https://example.com/alerts"),
+      30 * 1000,
+    );
+  });
+
+  it("falls back to the default routes feed when the configured URL is invalid", async () => {
+    setSearchParams({ gtfsScheduleCsvUrl: "invalid", gtfsRealtimeAlertsUrl: "invalid" });
+    mockGtfs({ schedule: [], alerts: { entity: [] } });
+
+    await page.render(<App />);
+
+    expect(gtfsMocks.useGtfsScheduleCsv).toHaveBeenCalledWith(
+      new URL("https://gtfs-cache.admin.umass.edu/gtfs/routes"),
+      24 * 60 * 60 * 1000,
+    );
+    expect(gtfsMocks.useGtfsRealtime).toHaveBeenCalledWith(
+      new URL("https://gtfs-cache.admin.umass.edu/gtfs-rt/alerts"),
+      30 * 1000,
+    );
   });
 
   it("renders an informing sentence when everything is null", async () => {
@@ -312,7 +343,7 @@ describe("App", () => {
   });
 
   it("renders public messages only for the selected routes", async () => {
-    setSearchParams({ routes: ["MR"] });
+    setSearchParams({ routes: ",MR," });
     mockGtfs({
       schedule: [
         { routeId: "MY_ROUTE", routeShortName: "MR", routeColor: "111111" },

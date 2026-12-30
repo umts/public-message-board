@@ -2,8 +2,7 @@ import PublicMessage from "./components/PublicMessage.jsx";
 import PublicMessageBoard from "./components/PublicMessageBoard.jsx";
 import useConfig from "./hooks/useConfig.js";
 import useDynamicHeight from "./hooks/useDynamicHeight.js";
-import useGtfsScheduleRoutes from "./hooks/useGtfsScheduleRoutes.js";
-import useGtfsRealtimeAlerts from "./hooks/useGtfsRealtimeAlerts.js";
+import { useGtfsRealtime, useGtfsScheduleCsv } from "gtfs-react-hooks";
 import publicMessagesFromGtfs from "./utils/publicMessagesFromGtfs.js";
 
 const ALL_ROUTES = [{ id: "all", abbreviation: "ALL" }];
@@ -18,8 +17,8 @@ export default function App() {
   useDynamicHeight();
   const { gtfsScheduleRoutesUrl, gtfsRealtimeAlertsUrl, routesFilter } = useConfig();
 
-  const gtfsRoutes = useGtfsScheduleRoutes(gtfsScheduleRoutesUrl);
-  const gtfsRealtimeAlerts = useGtfsRealtimeAlerts(gtfsRealtimeAlertsUrl);
+  const { data: gtfsRoutes } = useGtfsScheduleCsv(gtfsScheduleRoutesUrl, 24 * 60 * 60 * 1000);
+  const { data: gtfsRealtimeAlerts } = useGtfsRealtime(gtfsRealtimeAlertsUrl, 30 * 1000);
 
   const publicMessages = publicMessagesFromGtfs(
     gtfsRoutes,
